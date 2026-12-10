@@ -94,13 +94,24 @@ private fun InfographicLobbyScreen(
                 InfographicActionButton(Icons.Rounded.SmartToy, "AI", { vsAi = true }, selected = vsAi, size = 60.dp)
             }
             // AI Tier or Player Count
-            Row(horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 if (vsAi) {
-                    listOf(AiDifficulty.EASY to Icons.Rounded.SentimentSatisfied, AiDifficulty.MEDIUM to Icons.Rounded.Psychology, AiDifficulty.HARD to Icons.Rounded.LocalFireDepartment).forEach { (d, ic) ->
+                    listOf(
+                        AiDifficulty.EASY to Icons.Rounded.SentimentSatisfied,
+                        AiDifficulty.MEDIUM to Icons.Rounded.Psychology,
+                        AiDifficulty.HARD to Icons.Rounded.LocalFireDepartment
+                    ).forEach { (d, ic) ->
                         InfographicActionButton(ic, d.name, { aiLevel = d }, selected = aiLevel == d)
                     }
                 } else {
-                    listOf(2 to Icons.Rounded.LooksTwo, 3 to Icons.Rounded.Looks3, 4 to Icons.Rounded.Looks4).forEach { (cnt, ic) ->
+                    listOf(
+                        2 to Icons.Rounded.LooksTwo,
+                        3 to Icons.Rounded.Looks3,
+                        4 to Icons.Rounded.Looks4
+                    ).forEach { (cnt, ic) ->
                         InfographicActionButton(ic, "$cnt Players", { playerCount = cnt }, selected = playerCount == cnt)
                     }
                 }
