@@ -31,7 +31,8 @@ fun LudoAppRoot(vm: LudoViewModel) {
             InfographicLobbyScreen(
                 isDark = isDark,
                 onToggleTheme = vm::toggleTheme,
-                onStart = { players -> vm.startMatch(players, GameMode.CLASSIC) }
+                onStart = vm::startMatch
+
             )
         } else {
             ActiveMatchScreen(
