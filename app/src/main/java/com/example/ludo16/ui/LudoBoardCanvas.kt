@@ -37,9 +37,10 @@ fun LudoBoardView(
             .shadow(12.dp, RoundedCornerShape(18.dp))
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFFFAF6EE))
-            .border(3.dp, Color(0xFF4A3F35), RoundedCornerShape(18.dp))
+            .border(3.dp, Color(0xFF2B241E), RoundedCornerShape(18.dp))
     ) {
         val cellSize = maxWidth / 15f
+        val borderColor = Color(0xFF2B241E)
 
         // 1. Static 15x15 Tabletop Board Layer
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -50,9 +51,21 @@ fun LudoBoardView(
             drawRect(LudoYellow, Offset(cell * 9, cell * 9), Size(cell * 6, cell * 6))
             drawRect(LudoBlue, Offset(0f, cell * 9), Size(cell * 6, cell * 6))
 
-            // Inner white yard cards
+            // Inner white yard cards with bold border
             listOf(Offset(cell, cell), Offset(cell * 10, cell), Offset(cell * 10, cell * 10), Offset(cell, cell * 10))
-                .forEach { drawRect(Color(0xFFFAF6EE), it, Size(cell * 4, cell * 4)) }
+                .forEach {
+                    drawRect(Color(0xFFFAF6EE), it, Size(cell * 4, cell * 4))
+                    drawRect(borderColor, it, Size(cell * 4, cell * 4), style = Stroke(3f))
+                }
+
+            // Yard home sockets so empty slots look like a real board
+            LudoBoardCoords.yardSlots.forEach { (color, slots) ->
+                slots.forEach { pt ->
+                    val center = Offset((pt.col + 0.5f) * cell, (pt.row + 0.5f) * cell)
+                    drawCircle(color.toComposeColor().copy(alpha = 0.25f), radius = cell * 0.42f, center = center)
+                    drawCircle(borderColor.copy(alpha = 0.45f), radius = cell * 0.42f, center = center, style = Stroke(2f))
+                }
+            }
 
             // Home Stretches & Start Squares
             LudoBoardCoords.homeStretches.forEach { (color, pts) ->
@@ -63,21 +76,31 @@ fun LudoBoardView(
                 drawRect(c.toComposeColor(), Offset(startPt.col * cell, startPt.row * cell), Size(cell, cell))
             }
 
+            // Crisp, High-Contrast Grid Lines across all 52 track cells + home stretches
+            for (i in 0..15) {
+                if (i in 6..9) {
+                    drawLine(borderColor, Offset(i * cell, 0f), Offset(i * cell, size.height), 2.5f)
+                    drawLine(borderColor, Offset(0f, i * cell), Offset(size.width, i * cell), 2.5f)
+                }
+            }
+            for (i in 1..5) {
+                drawLine(borderColor, Offset(i * cell, cell * 6), Offset(i * cell, cell * 9), 2.5f)
+                drawLine(borderColor, Offset(cell * 6, i * cell), Offset(cell * 9, i * cell), 2.5f)
+            }
+            for (i in 10..14) {
+                drawLine(borderColor, Offset(i * cell, cell * 6), Offset(i * cell, cell * 9), 2.5f)
+                drawLine(borderColor, Offset(cell * 6, i * cell), Offset(cell * 9, i * cell), 2.5f)
+            }
+
             // Center 4-Triangle Crown
             val cLeft = cell * 6; val cTop = cell * 6; val cRight = cell * 9; val cBot = cell * 9; val mid = cell * 7.5f
             drawPath(Path().apply { moveTo(cLeft, cTop); lineTo(mid, mid); lineTo(cLeft, cBot); close() }, LudoRed)
             drawPath(Path().apply { moveTo(cLeft, cTop); lineTo(cRight, cTop); lineTo(mid, mid); close() }, LudoGreen)
             drawPath(Path().apply { moveTo(cRight, cTop); lineTo(cRight, cBot); lineTo(mid, mid); close() }, LudoYellow)
             drawPath(Path().apply { moveTo(cLeft, cBot); lineTo(cRight, cBot); lineTo(mid, mid); close() }, LudoBlue)
-
-            // Crisp Grid Lines
-            for (i in 0..15) {
-                if (i in 6..9) {
-                    drawLine(Color(0x33000000), Offset(i * cell, 0f), Offset(i * cell, size.height), 1.5f)
-                    drawLine(Color(0x33000000), Offset(0f, i * cell), Offset(size.width, i * cell), 1.5f)
-                }
-            }
-            drawRect(Color(0xFF4A3F35), Offset(cLeft, cTop), Size(cell * 3, cell * 3), style = Stroke(2.5f))
+            drawRect(borderColor, Offset(cLeft, cTop), Size(cell * 3, cell * 3), style = Stroke(3f))
+            drawLine(borderColor, Offset(cLeft, cTop), Offset(cRight, cBot), 2.5f)
+            drawLine(borderColor, Offset(cRight, cTop), Offset(cLeft, cBot), 2.5f)
         }
 
         // 2. Safe Zone Star Markers
@@ -89,11 +112,11 @@ fun LudoBoardView(
                     .size(cellSize),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Star, contentDescription = "Safe Zone", tint = Color(0x66261E18), modifier = Modifier.size(cellSize * 0.65f))
+                Icon(Icons.Rounded.Star, contentDescription = "Safe Zone", tint = Color(0x991E1B18), modifier = Modifier.size(cellSize * 0.72f))
             }
         }
 
-        // 3. Spring-Animated Tokens
+        // 3. Larger Spring-Animated Coins
         val activeColor = state.activePlayer.color
         state.tokens.forEach { token ->
             val pt = LudoBoardCoords.getGridPoint(token)
@@ -113,15 +136,21 @@ fun LudoBoardView(
                 modifier = Modifier
                     .offset(x = cellSize * animCol, y = cellSize * animRow)
                     .size(cellSize)
-                    .padding(cellSize * 0.12f)
-                    .shadow(if (isSelectable) 6.dp else 3.dp, CircleShape)
+                    .padding(cellSize * 0.04f) // Minimal padding so coins fill the cell nicely
+                    .shadow(if (isSelectable) 8.dp else 4.dp, CircleShape)
                     .clip(CircleShape)
                     .background(token.color.toComposeColor())
-                    .border(if (isSelectable) 2.5.dp else 1.5.dp, Color.White, CircleShape)
+                    .border(if (isSelectable) 3.dp else 2.dp, if (isSelectable) Color.White else borderColor, CircleShape)
                     .clickable(enabled = isSelectable) { onTokenClick(token.id) },
                 contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.size(cellSize * 0.28f).clip(CircleShape).background(Color(0x55FFFFFF)))
+                Box(
+                    modifier = Modifier
+                        .size(cellSize * 0.45f)
+                        .clip(CircleShape)
+                        .background(Color(0x55FFFFFF))
+                        .border(1.dp, Color(0x88FFFFFF), CircleShape)
+                )
             }
         }
     }
