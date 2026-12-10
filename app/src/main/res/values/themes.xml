@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Ludo16" parent="android:Theme.Material.NoActionBar" />
+
+    <style name="Theme.Ludo16.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#1E1B18</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_ludo_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.Ludo16</item>
+    </style>
+</resources>
