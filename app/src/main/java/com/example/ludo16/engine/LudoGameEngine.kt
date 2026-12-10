@@ -4,9 +4,9 @@ import kotlin.random.Random
 
 class LudoGameEngine {
 
-    fun createMatch(players: List<PlayerConfig>, mode: GameMode): LudoGameState {
+    fun createMatch(players: List<PlayerConfig>): LudoGameState {
         val tokens = players.flatMap { p -> (0..3).map { id -> Token(id, p.color, -1) } }
-        return LudoGameState(mode = mode, players = players, tokens = tokens)
+        return LudoGameState(players = players, tokens = tokens)
     }
 
     fun rollDice(state: LudoGameState): LudoGameState {
@@ -56,8 +56,7 @@ class LudoGameEngine {
             } else t
         }
 
-        val finishedCount = updatedTokens.count { it.color == activeColor && it.isFinished }
-        val hasWon = if (state.mode == GameMode.QUICK) finishedCount >= 1 else finishedCount == 4
+        val hasWon = updatedTokens.count { it.color == activeColor && it.isFinished } == 4
         val event = when {
             hasWon -> GameEvent.GAME_WON
             captured -> GameEvent.CAPTURE_MADE
@@ -114,4 +113,3 @@ class LudoGameEngine {
         validTokenIds = emptySet()
     )
 }
-
