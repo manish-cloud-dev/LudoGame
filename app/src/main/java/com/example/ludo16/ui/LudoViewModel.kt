@@ -23,20 +23,20 @@ class LudoViewModel(app: Application) : AndroidViewModel(app) {
     private val _isRollingAnim = MutableStateFlow(false)
     val isRollingAnim: StateFlow<Boolean> = _isRollingAnim.asStateFlow()
 
-    private var lastConfig: Pair<List<PlayerConfig>, GameMode>? = null
+    private var lastPlayers: List<PlayerConfig>? = null
     private var aiJob: Job? = null
 
     fun toggleTheme() { _isDarkTheme.update { !it } }
 
-    fun startMatch(players: List<PlayerConfig>, mode: GameMode) {
+    fun startMatch(players: List<PlayerConfig>) {
         aiJob?.cancel()
-        lastConfig = players to mode
-        _state.value = engine.createMatch(players, mode)
+        lastPlayers = players
+        _state.value = engine.createMatch(players)
         scheduleAiIfNeeded()
     }
 
     fun restartMatch() {
-        lastConfig?.let { (players, mode) -> startMatch(players, mode) }
+        lastPlayers?.let { startMatch(it) }
     }
 
     fun quitToLobby() {
@@ -99,4 +99,3 @@ class LudoViewModel(app: Application) : AndroidViewModel(app) {
         super.onCleared()
     }
 }
-
