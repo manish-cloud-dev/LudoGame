@@ -4,7 +4,6 @@ enum class PlayerColor(val startTrackOffset: Int) {
     RED(0), GREEN(13), YELLOW(26), BLUE(39)
 }
 
-enum class GameMode { CLASSIC, QUICK }
 enum class AiDifficulty { HUMAN, EASY, MEDIUM, HARD }
 
 data class Token(
@@ -27,7 +26,6 @@ enum class GameEvent {
 }
 
 data class LudoGameState(
-    val mode: GameMode = GameMode.CLASSIC,
     val players: List<PlayerConfig> = emptyList(),
     val tokens: List<Token> = emptyList(),
     val currentTurnIndex: Int = 0,
@@ -41,4 +39,3 @@ data class LudoGameState(
 ) {
     val activePlayer: PlayerConfig get() = players[currentTurnIndex]
 }
-
