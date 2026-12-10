@@ -31,7 +31,7 @@ fun LudoAppRoot(vm: LudoViewModel) {
             InfographicLobbyScreen(
                 isDark = isDark,
                 onToggleTheme = vm::toggleTheme,
-                onStart = vm::startMatch
+                onStart = { players -> vm.startMatch(players, GameMode.CLASSIC) }
             )
         } else {
             ActiveMatchScreen(
@@ -53,12 +53,11 @@ fun LudoAppRoot(vm: LudoViewModel) {
 private fun InfographicLobbyScreen(
     isDark: Boolean,
     onToggleTheme: () -> Unit,
-    onStart: (List<PlayerConfig>, GameMode) -> Unit
+    onStart: (List<PlayerConfig>) -> Unit
 ) {
-    var mode by remember { mutableStateOf(GameMode.CLASSIC) }
     var vsAi by remember { mutableStateOf(true) }
     var aiLevel by remember { mutableStateOf(AiDifficulty.MEDIUM) }
-    var playerCount by remember { mutableIntStateOf(4) }
+    var playerCount by remember { mutableIntStateOf(2) }
 
     Column(
         modifier = Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
@@ -81,22 +80,16 @@ private fun InfographicLobbyScreen(
             modifier = Modifier.size(96.dp)
         )
 
-        // Infographic Option Selectors (Icons only)
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            // Game Mode: Classic (4 tokens) vs Quick (Bolt)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                InfographicActionButton(Icons.Rounded.GridView, "Classic", { mode = GameMode.CLASSIC }, selected = mode == GameMode.CLASSIC, size = 60.dp)
-                InfographicActionButton(Icons.Rounded.Bolt, "Quick", { mode = GameMode.QUICK }, selected = mode == GameMode.QUICK, size = 60.dp)
+        // Infographic Option Selectors (1 Human vs 1 CPU OR 2/3/4 Human Players)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                InfographicActionButton(Icons.Rounded.SmartToy, "1 Human vs 1 CPU", { vsAi = true }, selected = vsAi, size = 64.dp)
+                InfographicActionButton(Icons.Rounded.Groups, "Human Pass & Play", { vsAi = false }, selected = !vsAi, size = 64.dp)
             }
-            // Opponent Type: Pass & Play vs AI Bot
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                InfographicActionButton(Icons.Rounded.Groups, "Pass & Play", { vsAi = false }, selected = !vsAi, size = 60.dp)
-                InfographicActionButton(Icons.Rounded.SmartToy, "AI", { vsAi = true }, selected = vsAi, size = 60.dp)
-            }
-            // AI Tier or Player Count
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (vsAi) {
                     listOf(
@@ -104,7 +97,7 @@ private fun InfographicLobbyScreen(
                         AiDifficulty.MEDIUM to Icons.Rounded.Psychology,
                         AiDifficulty.HARD to Icons.Rounded.LocalFireDepartment
                     ).forEach { (d, ic) ->
-                        InfographicActionButton(ic, d.name, { aiLevel = d }, selected = aiLevel == d)
+                        InfographicActionButton(ic, d.name, { aiLevel = d }, selected = aiLevel == d, size = 54.dp)
                     }
                 } else {
                     listOf(
@@ -112,7 +105,7 @@ private fun InfographicLobbyScreen(
                         3 to Icons.Rounded.Looks3,
                         4 to Icons.Rounded.Looks4
                     ).forEach { (cnt, ic) ->
-                        InfographicActionButton(ic, "$cnt Players", { playerCount = cnt }, selected = playerCount == cnt)
+                        InfographicActionButton(ic, "$cnt Humans", { playerCount = cnt }, selected = playerCount == cnt, size = 54.dp)
                     }
                 }
             }
@@ -126,12 +119,22 @@ private fun InfographicLobbyScreen(
             iconTint = Color.White,
             size = 80.dp,
             onClick = {
-                val colors = if (!vsAi && playerCount == 2) listOf(PlayerColor.RED, PlayerColor.YELLOW)
-                else PlayerColor.entries.take(if (vsAi) 4 else playerCount)
-                val roster = colors.mapIndexed { idx, c ->
-                    PlayerConfig(c, if (vsAi && idx > 0) aiLevel else AiDifficulty.HUMAN)
+                val roster = if (vsAi) {
+                    // 1 Human (Red) vs 1 CPU (Yellow - opposite diagonal corner)
+                    listOf(
+                        PlayerConfig(PlayerColor.RED, AiDifficulty.HUMAN),
+                        PlayerConfig(PlayerColor.YELLOW, aiLevel)
+                    )
+                } else {
+                    // 2, 3, or 4 Human Players
+                    val humanColors = if (playerCount == 2) {
+                        listOf(PlayerColor.RED, PlayerColor.YELLOW)
+                    } else {
+                        PlayerColor.entries.take(playerCount)
+                    }
+                    humanColors.map { PlayerConfig(it, AiDifficulty.HUMAN) }
                 }
-                onStart(roster, mode)
+                onStart(roster)
             }
         )
     }
