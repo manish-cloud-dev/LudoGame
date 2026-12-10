@@ -45,20 +45,17 @@ fun LudoBoardView(
         // 1. Static 15x15 Tabletop Board Layer
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cell = size.width / 15f
-            // Draw 4 Corner Yards
             drawRect(LudoRed, Offset(0f, 0f), Size(cell * 6, cell * 6))
             drawRect(LudoGreen, Offset(cell * 9, 0f), Size(cell * 6, cell * 6))
             drawRect(LudoYellow, Offset(cell * 9, cell * 9), Size(cell * 6, cell * 6))
             drawRect(LudoBlue, Offset(0f, cell * 9), Size(cell * 6, cell * 6))
 
-            // Inner white yard cards with bold border
             listOf(Offset(cell, cell), Offset(cell * 10, cell), Offset(cell * 10, cell * 10), Offset(cell, cell * 10))
                 .forEach {
                     drawRect(Color(0xFFFAF6EE), it, Size(cell * 4, cell * 4))
                     drawRect(borderColor, it, Size(cell * 4, cell * 4), style = Stroke(3f))
                 }
 
-            // Yard home sockets so empty slots look like a real board
             LudoBoardCoords.yardSlots.forEach { (color, slots) ->
                 slots.forEach { pt ->
                     val center = Offset((pt.col + 0.5f) * cell, (pt.row + 0.5f) * cell)
@@ -67,7 +64,6 @@ fun LudoBoardView(
                 }
             }
 
-            // Home Stretches & Start Squares
             LudoBoardCoords.homeStretches.forEach { (color, pts) ->
                 pts.forEach { p -> drawRect(color.toComposeColor(), Offset(p.col * cell, p.row * cell), Size(cell, cell)) }
             }
@@ -76,7 +72,6 @@ fun LudoBoardView(
                 drawRect(c.toComposeColor(), Offset(startPt.col * cell, startPt.row * cell), Size(cell, cell))
             }
 
-            // Crisp, High-Contrast Grid Lines across all 52 track cells + home stretches
             for (i in 0..15) {
                 if (i in 6..9) {
                     drawLine(borderColor, Offset(i * cell, 0f), Offset(i * cell, size.height), 2.5f)
@@ -92,7 +87,6 @@ fun LudoBoardView(
                 drawLine(borderColor, Offset(cell * 6, i * cell), Offset(cell * 9, i * cell), 2.5f)
             }
 
-            // Center 4-Triangle Crown
             val cLeft = cell * 6; val cTop = cell * 6; val cRight = cell * 9; val cBot = cell * 9; val mid = cell * 7.5f
             drawPath(Path().apply { moveTo(cLeft, cTop); lineTo(mid, mid); lineTo(cLeft, cBot); close() }, LudoRed)
             drawPath(Path().apply { moveTo(cLeft, cTop); lineTo(cRight, cTop); lineTo(mid, mid); close() }, LudoGreen)
@@ -116,41 +110,55 @@ fun LudoBoardView(
             }
         }
 
-        // 3. Larger Spring-Animated Coins
+        // 3. Spring-Animated Coins with Automatic Safe-Zone Stacking
         val activeColor = state.activePlayer.color
-        state.tokens.forEach { token ->
-            val pt = LudoBoardCoords.getGridPoint(token)
-            val animCol by animateFloatAsState(
-                targetValue = pt.col.toFloat(),
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-                label = "tokCol"
-            )
-            val animRow by animateFloatAsState(
-                targetValue = pt.row.toFloat(),
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-                label = "tokRow"
-            )
-            val isSelectable = token.color == activeColor && token.id in state.validTokenIds
+        val groupedByCell = state.tokens.groupBy { LudoBoardCoords.getGridPoint(it) }
 
-            Box(
-                modifier = Modifier
-                    .offset(x = cellSize * animCol, y = cellSize * animRow)
-                    .size(cellSize)
-                    .padding(cellSize * 0.04f) // Minimal padding so coins fill the cell nicely
-                    .shadow(if (isSelectable) 8.dp else 4.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(token.color.toComposeColor())
-                    .border(if (isSelectable) 3.dp else 2.dp, if (isSelectable) Color.White else borderColor, CircleShape)
-                    .clickable(enabled = isSelectable) { onTokenClick(token.id) },
-                contentAlignment = Alignment.Center
-            ) {
+        groupedByCell.forEach { (pt, cellTokens) ->
+            val count = cellTokens.size
+            cellTokens.forEachIndexed { stackIdx, token ->
+                // Fan coins cleanly when 2+ share a square
+                val (subCol, subRow, scaleFactor) = if (count == 1) {
+                    Triple(0f, 0f, 1f)
+                } else {
+                    val shift = 0.22f
+                    val dx = if (stackIdx % 2 == 0) -shift else shift
+                    val dy = if (count > 2 && stackIdx >= 2) shift else if (count > 2) -shift else 0f
+                    Triple(dx, dy, 0.74f)
+                }
+
+                val animCol by animateFloatAsState(
+                    targetValue = pt.col + subCol,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+                    label = "tokCol_${token.color}_${token.id}"
+                )
+                val animRow by animateFloatAsState(
+                    targetValue = pt.row + subRow,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+                    label = "tokRow_${token.color}_${token.id}"
+                )
+                val isSelectable = token.color == activeColor && token.id in state.validTokenIds
+
                 Box(
                     modifier = Modifier
-                        .size(cellSize * 0.45f)
+                        .offset(x = cellSize * animCol, y = cellSize * animRow)
+                        .size(cellSize)
+                        .padding(cellSize * (1f - 0.92f * scaleFactor) / 2f)
+                        .shadow(if (isSelectable) 8.dp else 4.dp, CircleShape)
                         .clip(CircleShape)
-                        .background(Color(0x55FFFFFF))
-                        .border(1.dp, Color(0x88FFFFFF), CircleShape)
-                )
+                        .background(token.color.toComposeColor())
+                        .border(if (isSelectable) 3.dp else 2.dp, if (isSelectable) Color.White else borderColor, CircleShape)
+                        .clickable(enabled = isSelectable) { onTokenClick(token.id) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(cellSize * 0.42f * scaleFactor)
+                            .clip(CircleShape)
+                            .background(Color(0x55FFFFFF))
+                            .border(1.dp, Color(0x88FFFFFF), CircleShape)
+                    )
+                }
             }
         }
     }
